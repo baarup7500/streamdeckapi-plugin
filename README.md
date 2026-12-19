@@ -1,4 +1,4 @@
-[![](https://img.shields.io/badge/Stream%20Deck%20SDK-for%20Node.js-green)](https://github.com/stream-deck-for-node/sdk)
+[![](https://img.shields.io/badge/Stream%20Deck%20SDK-%40elgato%2Fstreamdeck-green)](https://github.com/elgatosf/streamdeck)
 
 # streamdeckapi-plugin
 Stream Deck Plugin to remotely configure Buttons
@@ -6,9 +6,28 @@ Stream Deck Plugin to remotely configure Buttons
 [API Client](https://github.com/Patrick762/streamdeckapi)
 
 ## Compatibility
-At the moment only Windows is supported.
+Windows 10+ and macOS 12+ with Stream Deck 7.1 or newer.
+
+The plugin is built on Elgato's official [Stream Deck SDK](https://github.com/elgatosf/streamdeck) (`@elgato/streamdeck`). Stream Deck runs it with its own bundled Node.js, so there is no separate `.exe` any more.
 
 ## Installation
-Download the latest release at [Releases](https://github.com/Patrick762/streamdeckapi-plugin/releases) and copy the `de.hosting-rt.homeassistant-plugin.sdPlugin` directory into `%appdata%/Elgato/StreamDeck/Plugins/`.
+Download `de.hosting-rt.homeassistant-plugin.streamDeckPlugin` from the latest release at [Releases](https://github.com/baarup7500/streamdeckapi-plugin/releases) and double-click it. Stream Deck installs the plugin.
 
-After restarting the Stream Deck Software, the Plugin should be available.
+Existing HA Buttons keep their Button ID, so Home Assistant keeps working after the upgrade.
+
+## API
+The plugin listens on port `6153` and announces itself over SSDP as `urn:home-assistant-device:stream-deck`.
+
+- `GET /sd/info` returns devices, application info and all visible buttons.
+- `GET /sd/icon/<button id>` returns the SVG shown on a button.
+- `POST /sd/icon/<button id>` with an SVG body (`Content-Type: image/svg+xml`) changes it.
+- The websocket on the same port sends `connected`, `status` (every 10 seconds), `appear`, `keyDown`, `keyUp`, `singleTap`, `doubleTap` and `longPress`.
+
+## Development
+```
+cd de.hosting-rt.homeassistant-plugin
+npm ci
+npm run build     # bundles src/ into de.hosting-rt.homeassistant-plugin.sdPlugin/bin/plugin.js
+npm run pack      # creates dist/de.hosting-rt.homeassistant-plugin.streamDeckPlugin
+```
+Use `npx streamdeck link de.hosting-rt.homeassistant-plugin.sdPlugin` and `npm run watch` to develop against a local Stream Deck.

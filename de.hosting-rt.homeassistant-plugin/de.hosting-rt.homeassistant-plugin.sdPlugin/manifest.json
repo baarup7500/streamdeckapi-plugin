@@ -3,23 +3,30 @@
   "Name": "HomeAssistant Plugin",
   "Author": "Patrick762",
   "Description": "Plugin for use with Home Assistant",
-  "Icon": "./icons/pluginIcon",
-  "Version": "1.0.0",
-  "URL": "https://github.com/Patrick762/streamdeckapi-plugin",
-  "SDKVersion": 2,
+  "Icon": "icons/pluginIcon",
+  "Version": "2.0.0.0",
+  "URL": "https://github.com/baarup7500/streamdeckapi-plugin",
+  "SDKVersion": 3,
   "Software": {
-    "MinimumVersion": "5.0"
+    "MinimumVersion": "7.1"
   },
   "OS": [
     {
       "Platform": "windows",
       "MinimumVersion": "10"
+    },
+    {
+      "Platform": "mac",
+      "MinimumVersion": "12"
     }
   ],
+  "Nodejs": {
+    "Version": "24",
+    "Debug": "disabled"
+  },
   "Category": "Home Assistant",
   "CategoryIcon": "icons/category",
-  "CodePathWin": "de.hosting-rt.homeassistant-plugin.exe",
-  "CodePathMac": "de.hosting-rt.homeassistant-plugin",
+  "CodePath": "bin/plugin.js",
   "PropertyInspectorPath": "pi/index.html",
   "Actions": [
     {
@@ -29,6 +36,9 @@
         {
           "Image": "icons/actionState"
         }
+      ],
+      "Controllers": [
+        "Keypad"
       ],
       "Tooltip": "HA Button",
       "UUID": "de.hosting-rt.homeassistant-plugin.ha-button"
