@@ -10,11 +10,8 @@ import humanReadableIds from "human-readable-ids";
 import { defaultIcon } from "../icons";
 import { broadcast } from "../server";
 import { ButtonSettings, buttons } from "../state";
+import { timing } from "../timing";
 import { svgToBase64 } from "../tools";
-
-/** Same timings as the old @stream-deck-for-node SDK, so Home Assistant sees the same events. */
-const DOUBLE_TAP_MS = 300;
-const LONG_PRESS_MS = 700;
 
 type PressState = {
   pressed: boolean;
@@ -73,7 +70,7 @@ export class HAButton extends SingletonAction<ButtonSettings> {
         state.pressed = false;
         broadcast("longPress", uuid);
       }
-    }, LONG_PRESS_MS);
+    }, timing().longPressMs);
   }
 
   override onKeyUp(ev: KeyUpEvent<ButtonSettings>): void {
@@ -82,6 +79,19 @@ export class HAButton extends SingletonAction<ButtonSettings> {
 
     const state = this.pressState(ev.action.id);
     state.pressed = false;
+    clearTimeout(state.longPressTimer);
+
+    const { doubleTapMs } = timing();
+    if (doubleTapMs === 0) {
+      // Double tap is off: no need to wait for a second tap.
+      if (!state.longPressed) {
+        broadcast("singleTap", uuid);
+      }
+      state.longPressed = false;
+      state.taps = 0;
+      return;
+    }
+
     const taps = ++state.taps;
     clearTimeout(state.tapTimer);
     state.tapTimer = setTimeout(() => {
@@ -90,7 +100,7 @@ export class HAButton extends SingletonAction<ButtonSettings> {
       }
       state.longPressed = false;
       state.taps = 0;
-    }, DOUBLE_TAP_MS);
+    }, doubleTapMs);
   }
 
   private uuidOf(context: string, settings: ButtonSettings): string | undefined {

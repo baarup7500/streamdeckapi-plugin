@@ -3,6 +3,7 @@ import * as http from "node:http";
 import { Server as SsdpServer } from "node-ssdp";
 import { WebSocket, WebSocketServer } from "ws";
 import { buttons, buttonsSnapshot, findByUuid } from "./state";
+import { parseTiming, setTiming, timing } from "./timing";
 import { svgToBase64 } from "./tools";
 
 export const PORT = 6153;
@@ -19,6 +20,8 @@ function info() {
       size: device.size,
     })),
     application: streamDeck.info.application,
+    plugin: { version: streamDeck.info.plugin.version },
+    timing: timing(),
     buttons: buttonsSnapshot(),
   };
 }
@@ -51,6 +54,51 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
 
   if (req.method === "GET" && url.pathname === "/sd/info") {
     send(res, 200, JSON.stringify(info()), "application/json; charset=utf-8");
+    return;
+  }
+
+  if (url.pathname === "/sd/config") {
+    if (req.method === "GET") {
+      send(res, 200, JSON.stringify(timing()), "application/json; charset=utf-8");
+      return;
+    }
+    if (req.method === "POST") {
+      const body = await readBody(req);
+      let input: unknown;
+      try {
+        input = JSON.parse(body ?? "");
+      } catch {
+        send(res, 422, "Body must be JSON");
+        return;
+      }
+      const parsed = parseTiming(input);
+      if (typeof parsed === "string") {
+        send(res, 422, parsed);
+        return;
+      }
+      await setTiming(parsed);
+      send(res, 200, JSON.stringify(parsed), "application/json; charset=utf-8");
+      return;
+    }
+  }
+
+  const feedbackMatch = /^\/sd\/feedback\/([^/]+)$/.exec(url.pathname);
+  if (feedbackMatch && req.method === "POST") {
+    const entry = findByUuid(decodeURIComponent(feedbackMatch[1]));
+    if (!entry) {
+      send(res, 404, "Not Found");
+      return;
+    }
+    const kind = (await readBody(req))?.trim();
+    if (kind === "ok") {
+      await entry.action.showOk();
+    } else if (kind === "alert") {
+      await entry.action.showAlert();
+    } else {
+      send(res, 422, 'Body must be "ok" or "alert"');
+      return;
+    }
+    send(res, 200, "Feedback shown");
     return;
   }
 
