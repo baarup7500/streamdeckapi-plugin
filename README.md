@@ -23,7 +23,8 @@ The plugin listens on port `6153` and announces itself over SSDP as `urn:home-as
 - `POST /sd/icon/<button id>` with an SVG body (`Content-Type: image/svg+xml`) changes it.
 - `POST /sd/feedback/<button id>` with the body `ok` or `alert` flashes Stream Deck's check mark or warning triangle on the key (2.1.0+).
 - `GET /sd/config` returns the press timing, `POST /sd/config` with JSON such as `{"longPressMs": 700, "doubleTapMs": 300}` changes it (2.1.0+). `longPressMs` is 200 to 3000. `doubleTapMs` is 0 to 1000, and 0 turns double tap off so single taps are sent at once. The timing is saved and survives restarts.
-- The websocket on the same port sends `connected`, `status` (every 10 seconds), `appear`, `keyDown`, `keyUp`, `singleTap`, `doubleTap` and `longPress`.
+- `POST /sd/entities` with JSON `{"options": [{"id": "light.kitchen", "name": "Kitchen"}], "current": {"<button id>": "light.kitchen"}}` gives the key settings in the Stream Deck app a list of entities to pick from (2.2.0+). Picking one sends a `selectEntity` websocket event with `{"uuid": "<button id>", "entity": "<entity id>"}`.
+- The websocket on the same port sends `connected`, `status` (every 10 seconds), `appear`, `keyDown`, `keyUp`, `singleTap`, `doubleTap`, `longPress` and `selectEntity`.
 
 ## Development
 ```

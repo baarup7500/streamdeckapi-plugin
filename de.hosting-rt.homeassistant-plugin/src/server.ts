@@ -3,6 +3,7 @@ import * as http from "node:http";
 import { Server as SsdpServer } from "node-ssdp";
 import { WebSocket, WebSocketServer } from "ws";
 import { buttons, buttonsSnapshot, findByUuid } from "./state";
+import { setConnectedClients, setEntities } from "./inspector";
 import { parseTiming, setTiming, timing } from "./timing";
 import { svgToBase64 } from "./tools";
 
@@ -80,6 +81,24 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
       send(res, 200, JSON.stringify(parsed), "application/json; charset=utf-8");
       return;
     }
+  }
+
+  if (url.pathname === "/sd/entities" && req.method === "POST") {
+    const body = await readBody(req);
+    let input: unknown;
+    try {
+      input = JSON.parse(body ?? "");
+    } catch {
+      send(res, 422, "Body must be JSON");
+      return;
+    }
+    const error = setEntities(input);
+    if (error) {
+      send(res, 422, error);
+      return;
+    }
+    send(res, 200, "Entities received");
+    return;
   }
 
   const feedbackMatch = /^\/sd\/feedback\/([^/]+)$/.exec(url.pathname);
@@ -165,6 +184,8 @@ export function startServer() {
   Promise.resolve(ssdp.start()).catch((err: unknown) => streamDeck.logger.error("SSDP failed to start", err));
 
   wss.on("connection", (ws) => {
+    setConnectedClients(wss.clients.size);
+    ws.on("close", () => setConnectedClients(wss.clients.size));
     ws.send(JSON.stringify({ event: "connected", args: {} }));
     for (const entry of buttons.values()) {
       entry.action.showOk();

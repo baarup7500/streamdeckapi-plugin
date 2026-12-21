@@ -27,6 +27,11 @@ export function findByUuid(uuid: string): ButtonEntry | undefined {
   return undefined;
 }
 
+/** Finds a visible button by its Stream Deck action id (context). */
+export function findByContext(context: string): ButtonEntry | undefined {
+  return buttons.get(context);
+}
+
 /** Settings of all visible buttons, keyed by context, as Home Assistant expects them. */
 export function buttonsSnapshot(): Record<string, ButtonSettings> {
   const result: Record<string, ButtonSettings> = {};
