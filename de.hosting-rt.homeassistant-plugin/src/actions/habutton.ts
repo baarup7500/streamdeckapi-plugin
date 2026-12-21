@@ -2,16 +2,22 @@ import {
   action,
   KeyDownEvent,
   KeyUpEvent,
+  PropertyInspectorDidAppearEvent,
+  SendToPluginEvent,
   SingletonAction,
   WillAppearEvent,
   WillDisappearEvent,
 } from "@elgato/streamdeck";
 import humanReadableIds from "human-readable-ids";
 import { defaultIcon } from "../icons";
+import { refreshInspector, setLink } from "../inspector";
 import { broadcast } from "../server";
 import { ButtonSettings, buttons } from "../state";
 import { timing } from "../timing";
 import { svgToBase64 } from "../tools";
+
+/** Messages the property inspector sends to the plugin. */
+type InspectorMessage = { event?: string; entity?: string };
 
 type PressState = {
   pressed: boolean;
@@ -54,6 +60,28 @@ export class HAButton extends SingletonAction<ButtonSettings> {
     }
     this.presses.delete(ev.action.id);
     buttons.delete(ev.action.id);
+  }
+
+  override async onPropertyInspectorDidAppear(_ev: PropertyInspectorDidAppearEvent<ButtonSettings>): Promise<void> {
+    await refreshInspector();
+  }
+
+  /** The property inspector picked an entity for this key: ask Home Assistant to link it. */
+  override async onSendToPlugin(ev: SendToPluginEvent<InspectorMessage, ButtonSettings>): Promise<void> {
+    const payload = ev.payload;
+    if (payload?.event === "refresh") {
+      await refreshInspector();
+      return;
+    }
+    if (payload?.event !== "selectEntity" || typeof payload.entity !== "string") {
+      return;
+    }
+    const uuid = this.uuidOf(ev.action.id, (await ev.action.getSettings()) as ButtonSettings);
+    if (!uuid) {
+      return;
+    }
+    setLink(uuid, payload.entity);
+    broadcast("selectEntity", { uuid, entity: payload.entity });
   }
 
   override onKeyDown(ev: KeyDownEvent<ButtonSettings>): void {

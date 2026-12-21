@@ -4,12 +4,33 @@
     <title>Settings</title>
     <meta charset="utf-8" />
     <link rel="stylesheet" href="style/sdpi.css" />
+    <style>
+      #status.ok { color: #4caf50; }
+      #status.off { color: #db4437; }
+      #hint { color: #9a9a9a; font-size: 9pt; padding: 0 0 4px 0; }
+    </style>
   </head>
   <body>
     <div class="sdpi-wrapper">
       <div class="sdpi-item">
         <div class="sdpi-item-label">Button ID</div>
         <input type="text" class="sdpi-item-value" id="uuid" readonly />
+      </div>
+      <div class="sdpi-item">
+        <div class="sdpi-item-label">Home Assistant</div>
+        <div class="sdpi-item-value" id="status">Waiting for plugin…</div>
+      </div>
+      <div class="sdpi-item">
+        <div class="sdpi-item-label">Search</div>
+        <input type="search" class="sdpi-item-value" id="search" placeholder="Name or entity ID" disabled />
+      </div>
+      <div class="sdpi-item">
+        <div class="sdpi-item-label">Entity</div>
+        <select class="sdpi-item-value select" id="entity" disabled></select>
+      </div>
+      <div class="sdpi-item">
+        <div class="sdpi-item-label empty"></div>
+        <div class="sdpi-item-value" id="hint"></div>
       </div>
     </div>
     <script src="main.js"></script>
